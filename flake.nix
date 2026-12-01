@@ -7,6 +7,7 @@
     { substrate, ... }:
     substrate.rust.library {
       src = ./.;
+      member = "pleme-hotswap-derive";
       tests.cargo = { };
     };
 }
