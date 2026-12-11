@@ -6,6 +6,7 @@
 //! (and `calha`, which already depends on the shape) can be written against
 //! them ahead of the derive landing.
 
+pub mod control;
 pub mod live;
 
 /// A field's declared hot-swap stance. Exactly two arms, because

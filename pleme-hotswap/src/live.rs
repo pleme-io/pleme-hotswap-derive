@@ -491,7 +491,10 @@ impl<S: Snapshot> Builder<S> {
     where
         F: Fn(&S) -> Result<(), String> + Send + Sync + 'static,
     {
-        self.validate = Some(Box::new(f));
+        self.validate = Some(match self.validate.take() {
+            Some(prev) => Box::new(move |s: &S| prev(s).and_then(|()| f(s))),
+            None => Box::new(f),
+        });
         self
     }
 

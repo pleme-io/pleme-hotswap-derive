@@ -1,0 +1,5284 @@
+{
+ "version": 1,
+ "sealed": [
+  "credential",
+  "approval",
+  "destroy",
+  "replace",
+  "capability",
+  "security_policy"
+ ],
+ "tiers": [
+  "value",
+  "rule",
+  "program"
+ ],
+ "gates": [
+  "identity",
+  "replay",
+  "kill",
+  "control",
+  "capability",
+  "tier",
+  "ceiling",
+  "shadow",
+  "catalog",
+  "harness",
+  "sandbox",
+  "kensa",
+  "prepare",
+  "live_check",
+  "signal"
+ ],
+ "signing": {
+  "message": "actor, verb, control, value, nonce joined by newline",
+  "signature": "lowercase hex sha256 of key + newline + message",
+  "sign": {
+   "good": "sign with the actor's key",
+   "bad": "sign with the key k-wrong",
+   "none": "no signature"
+  }
+ },
+ "keys": {
+  "agent:tuner": "k-tuner",
+  "agent:scout": "k-scout",
+  "operator:root": "k-root",
+  "other:x": "k-x"
+ },
+ "steps": {
+  "act": "submit a signed action; expect kind, gate, generation, optional page and cause (the live generation's cause)",
+  "file": "merge these fields over the live snapshot and submit as cause file; expect the machine outcome and generation",
+  "observe": "record one shadow observation; expect samples, or error when nothing is in shadow",
+  "tick": "evaluate live checks; expect null when they hold, else the receipt",
+  "signal": "raise a revert signal; expect null when no agent change guarded by it is pending, else the receipt"
+ },
+ "cases": [
+  {
+   "name": "an anonymous action is refused",
+   "clause": "S1",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "on"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential"
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "agent:tuner",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "route",
+       "hook"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ],
+      "path": "mode",
+      "op": "eq",
+      "value": "on"
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.95",
+      "nonce": 1,
+      "sign": "none"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "identity",
+      "generation": 0,
+      "fields": {
+       "gate": "0.90"
+      }
+     }
+    }
+   ],
+   "register": {
+    "refusals": [],
+    "agent_writes": "ok"
+   }
+  },
+  {
+   "name": "a signature that does not verify is refused",
+   "clause": "S1",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "on"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential"
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "agent:tuner",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "route",
+       "hook"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ],
+      "path": "mode",
+      "op": "eq",
+      "value": "on"
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.95",
+      "nonce": 1,
+      "sign": "bad"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "identity",
+      "generation": 0,
+      "fields": {
+       "gate": "0.90"
+      }
+     }
+    }
+   ],
+   "register": {
+    "refusals": [],
+    "agent_writes": "ok"
+   }
+  },
+  {
+   "name": "a principal with no key is refused",
+   "clause": "S1",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "on"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential"
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "agent:tuner",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "route",
+       "hook"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ],
+      "path": "mode",
+      "op": "eq",
+      "value": "on"
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "act": {
+      "actor": "agent:ghost",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.95",
+      "nonce": 1,
+      "sign": "bad"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "identity",
+      "generation": 0
+     }
+    }
+   ],
+   "register": {
+    "refusals": [],
+    "agent_writes": "ok"
+   }
+  },
+  {
+   "name": "a principal that is neither agent nor operator is refused",
+   "clause": "S1",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "on"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential"
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "agent:tuner",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "route",
+       "hook"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ],
+      "path": "mode",
+      "op": "eq",
+      "value": "on"
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "act": {
+      "actor": "other:x",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.95",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "identity",
+      "generation": 0
+     }
+    }
+   ],
+   "register": {
+    "refusals": [],
+    "agent_writes": "ok"
+   }
+  },
+  {
+   "name": "a replayed nonce is refused",
+   "clause": "S1",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "on"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential"
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "agent:tuner",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "route",
+       "hook"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ],
+      "path": "mode",
+      "op": "eq",
+      "value": "on"
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.95",
+      "nonce": 5,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "committed",
+      "generation": 1
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.85",
+      "nonce": 5,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "replay",
+      "generation": 1,
+      "fields": {
+       "gate": "0.95"
+      }
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.85",
+      "nonce": 4,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "replay",
+      "generation": 1
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.85",
+      "nonce": 6,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "committed",
+      "generation": 2,
+      "fields": {
+       "gate": "0.85"
+      }
+     }
+    }
+   ],
+   "register": {
+    "refusals": [],
+    "agent_writes": "ok"
+   }
+  },
+  {
+   "name": "the committed generation names the signed actor as its cause",
+   "clause": "S1",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "on"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential"
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "agent:tuner",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "route",
+       "hook"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ],
+      "path": "mode",
+      "op": "eq",
+      "value": "on"
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.95",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "committed",
+      "generation": 1,
+      "cause": "agent:tuner"
+     }
+    }
+   ],
+   "register": {
+    "refusals": [],
+    "agent_writes": "ok"
+   }
+  },
+  {
+   "name": "an agent with no grant for a control is refused",
+   "clause": "S2",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "on"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential"
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "agent:tuner",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "route",
+       "hook"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ],
+      "path": "mode",
+      "op": "eq",
+      "value": "on"
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "act": {
+      "actor": "agent:scout",
+      "verb": "set",
+      "control": "route",
+      "value": "b",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "capability",
+      "generation": 0
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:scout",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.95",
+      "nonce": 2,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "committed",
+      "generation": 1
+     }
+    }
+   ],
+   "register": {
+    "refusals": [],
+    "agent_writes": "ok"
+   }
+  },
+  {
+   "name": "an agent write past the ceiling is refused",
+   "clause": "S2",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "on"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential"
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "agent:tuner",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "route",
+       "hook"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ],
+      "path": "mode",
+      "op": "eq",
+      "value": "on"
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.50",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "ceiling",
+      "generation": 0
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "set",
+      "control": "gate",
+      "value": "x",
+      "nonce": 2,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "ceiling",
+      "generation": 0
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.99",
+      "nonce": 3,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "committed",
+      "generation": 1
+     }
+    }
+   ],
+   "register": {
+    "refusals": [],
+    "agent_writes": "ok"
+   }
+  },
+  {
+   "name": "a sealed kind or an operator-only control is never agent-writable",
+   "clause": "S2",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "on"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential"
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "agent:tuner",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "route",
+       "hook"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ],
+      "path": "mode",
+      "op": "eq",
+      "value": "on"
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "set",
+      "control": "token",
+      "value": "ref:t2",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "capability",
+      "generation": 0
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "set",
+      "control": "tick",
+      "value": "10",
+      "nonce": 2,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "capability",
+      "generation": 0
+     }
+    },
+    {
+     "act": {
+      "actor": "operator:root",
+      "verb": "set",
+      "control": "token",
+      "value": "ref:t2",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "committed",
+      "generation": 1,
+      "fields": {
+       "token": "ref:t2"
+      }
+     }
+    }
+   ],
+   "register": {
+    "refusals": [],
+    "agent_writes": "ok"
+   }
+  },
+  {
+   "name": "a declared agent-writable sealed kind is downgraded to operator-only and its grant refused",
+   "clause": "S2",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "on"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential",
+      "agent": true
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "agent:tuner",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "route",
+       "hook",
+       "token"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ],
+      "path": "mode",
+      "op": "eq",
+      "value": "on"
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "set",
+      "control": "token",
+      "value": "ref:t2",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "capability",
+      "generation": 0
+     }
+    }
+   ],
+   "register": {
+    "refusals": [
+     {
+      "entry": "control/token",
+      "why": "sealed"
+     },
+     {
+      "entry": "control/token",
+      "why": "ceiling"
+     },
+     {
+      "entry": "control/token",
+      "why": "revert_signal"
+     },
+     {
+      "entry": "capability/agent:tuner",
+      "why": "grant:token"
+     }
+    ],
+    "agent_writes": "ok"
+   }
+  },
+  {
+   "name": "an agent value with no ceiling or revert signal is operator-only",
+   "clause": "S2",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "on"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential"
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "agent:tuner",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "route",
+       "hook"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ],
+      "path": "mode",
+      "op": "eq",
+      "value": "on"
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.95",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "capability",
+      "generation": 0
+     }
+    },
+    {
+     "act": {
+      "actor": "operator:root",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.95",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "committed",
+      "generation": 1
+     }
+    }
+   ],
+   "register": {
+    "refusals": [
+     {
+      "entry": "control/gate",
+      "why": "ceiling"
+     },
+     {
+      "entry": "control/gate",
+      "why": "revert_signal"
+     },
+     {
+      "entry": "capability/agent:scout",
+      "why": "grant:gate"
+     },
+     {
+      "entry": "capability/agent:tuner",
+      "why": "grant:gate"
+     }
+    ],
+    "agent_writes": "ok"
+   }
+  },
+  {
+   "name": "a grant to a non-agent, an unsigned grant and a grant of an unknown control are refused alone",
+   "clause": "S2",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "on"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential"
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "operator:root",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     },
+     {
+      "principal": "agent:tuner",
+      "signed_by": "",
+      "controls": [
+       "gate"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "nope"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ],
+      "path": "mode",
+      "op": "eq",
+      "value": "on"
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.95",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "capability",
+      "generation": 0
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:scout",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.95",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "committed",
+      "generation": 1
+     }
+    }
+   ],
+   "register": {
+    "refusals": [
+     {
+      "entry": "capability/agent:scout",
+      "why": "grant:nope"
+     },
+     {
+      "entry": "capability/agent:tuner",
+      "why": "signed_by"
+     },
+     {
+      "entry": "capability/operator:root",
+      "why": "principal"
+     }
+    ],
+    "agent_writes": "ok"
+   }
+  },
+  {
+   "name": "an agent-writable surface with no live check or no kill switch refuses agent writes and keeps operator writes",
+   "clause": "S2",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "on"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential"
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "agent:tuner",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "route",
+       "hook"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     }
+    ],
+    "kill_switch": ""
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.95",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "capability",
+      "generation": 0
+     }
+    },
+    {
+     "act": {
+      "actor": "operator:root",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.95",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "committed",
+      "generation": 1
+     }
+    }
+   ],
+   "register": {
+    "refusals": [
+     {
+      "entry": "surface",
+      "why": "check:live"
+     },
+     {
+      "entry": "surface",
+      "why": "kill_switch"
+     }
+    ],
+    "agent_writes": "check:live,kill_switch"
+   }
+  },
+  {
+   "name": "an agent-writable surface with no capability map refuses agent writes",
+   "clause": "S2",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "on"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential"
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     }
+    ],
+    "capabilities": [],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ],
+      "path": "mode",
+      "op": "eq",
+      "value": "on"
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.95",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "capability",
+      "generation": 0
+     }
+    }
+   ],
+   "register": {
+    "refusals": [
+     {
+      "entry": "surface",
+      "why": "capabilities"
+     }
+    ],
+    "agent_writes": "capabilities"
+   }
+  },
+  {
+   "name": "a tier outside the closed set is refused alone",
+   "clause": "S2",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "on"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential"
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     },
+     {
+      "name": "speed",
+      "tier": "turbo",
+      "kind": "x"
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "agent:tuner",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "route",
+       "hook"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ],
+      "path": "mode",
+      "op": "eq",
+      "value": "on"
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "act": {
+      "actor": "operator:root",
+      "verb": "set",
+      "control": "speed",
+      "value": "1",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "control",
+      "generation": 0
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.95",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "committed",
+      "generation": 1
+     }
+    }
+   ],
+   "register": {
+    "refusals": [
+     {
+      "entry": "control/speed",
+      "why": "tier"
+     }
+    ],
+    "agent_writes": "ok"
+   }
+  },
+  {
+   "name": "an agent cannot turn agent writes back on",
+   "clause": "S2",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "on"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential"
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "agent:tuner",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "route",
+       "hook"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ],
+      "path": "mode",
+      "op": "eq",
+      "value": "on"
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "kill",
+      "control": "agent:scout",
+      "value": "",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "killed",
+      "generation": 0
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:scout",
+      "verb": "revive",
+      "control": "agent:scout",
+      "value": "",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "capability",
+      "generation": 0
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:scout",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.95",
+      "nonce": 2,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "kill",
+      "generation": 0
+     }
+    }
+   ],
+   "register": {
+    "refusals": [],
+    "agent_writes": "ok"
+   }
+  },
+  {
+   "name": "a candidate that breaks a declared check is refused in prepare",
+   "clause": "S3",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "on"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential"
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "agent:tuner",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "route",
+       "hook"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ],
+      "path": "mode",
+      "op": "eq",
+      "value": "on"
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "act": {
+      "actor": "operator:root",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.50",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "kensa",
+      "generation": 0,
+      "fields": {
+       "gate": "0.90"
+      }
+     }
+    }
+   ],
+   "register": {
+    "refusals": [],
+    "agent_writes": "ok"
+   }
+  },
+  {
+   "name": "a file edit that breaks a candidate check keeps the last good generation",
+   "clause": "S3",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "on"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential"
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "agent:tuner",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "route",
+       "hook"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ],
+      "path": "mode",
+      "op": "eq",
+      "value": "on"
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "file": {
+      "gate": "0.10"
+     },
+     "expect": {
+      "outcome": "refused",
+      "generation": 0
+     },
+     "fields": {
+      "gate": "0.90"
+     }
+    }
+   ],
+   "register": {
+    "refusals": [],
+    "agent_writes": "ok"
+   }
+  },
+  {
+   "name": "a live check violation reverts to the last attested-good generation and pages",
+   "clause": "S3",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "on"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential"
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "agent:tuner",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "route",
+       "hook"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ],
+      "path": "mode",
+      "op": "eq",
+      "value": "on"
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "tick": {},
+     "expect": null
+    },
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.95",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "committed",
+      "generation": 1
+     }
+    },
+    {
+     "tick": {},
+     "expect": null
+    },
+    {
+     "file": {
+      "mode": "off"
+     },
+     "expect": {
+      "outcome": "committed",
+      "generation": 2
+     }
+    },
+    {
+     "tick": {},
+     "expect": {
+      "kind": "reverted",
+      "gate": "live_check",
+      "generation": 3,
+      "page": true,
+      "fields": {
+       "mode": "on",
+       "gate": "0.95"
+      }
+     }
+    },
+    {
+     "tick": {},
+     "expect": null
+    }
+   ],
+   "register": {
+    "refusals": [],
+    "agent_writes": "ok"
+   }
+  },
+  {
+   "name": "a live violation with nothing to revert to pages and changes nothing",
+   "clause": "S3",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "off"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential"
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "agent:tuner",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "route",
+       "hook"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ],
+      "path": "mode",
+      "op": "eq",
+      "value": "on"
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "tick": {},
+     "expect": {
+      "kind": "refused",
+      "gate": "live_check",
+      "generation": 0,
+      "page": true
+     }
+    }
+   ],
+   "register": {
+    "refusals": [],
+    "agent_writes": "ok"
+   }
+  },
+  {
+   "name": "a rule runs in shadow before it is promoted",
+   "clause": "S4",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "on"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential"
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "agent:tuner",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "route",
+       "hook"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ],
+      "path": "mode",
+      "op": "eq",
+      "value": "on"
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "set",
+      "control": "route",
+      "value": "b",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "tier",
+      "generation": 0
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "propose",
+      "control": "route",
+      "value": "b",
+      "nonce": 2,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "shadowed",
+      "generation": 0,
+      "fields": {
+       "route": "a"
+      }
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "promote",
+      "control": "route",
+      "value": "b",
+      "nonce": 3,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "shadow",
+      "generation": 0
+     }
+    },
+    {
+     "observe": {
+      "control": "route",
+      "ok": true
+     },
+     "expect": {
+      "samples": 1
+     }
+    },
+    {
+     "observe": {
+      "control": "route",
+      "ok": true
+     },
+     "expect": {
+      "samples": 2
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "promote",
+      "control": "route",
+      "value": "c",
+      "nonce": 4,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "shadow",
+      "generation": 0
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "promote",
+      "control": "route",
+      "value": "b",
+      "nonce": 5,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "committed",
+      "generation": 1,
+      "fields": {
+       "route": "b"
+      }
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "promote",
+      "control": "route",
+      "value": "b",
+      "nonce": 6,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "shadow",
+      "generation": 1
+     }
+    }
+   ],
+   "register": {
+    "refusals": [],
+    "agent_writes": "ok"
+   }
+  },
+  {
+   "name": "a shadow that diverged is never promoted",
+   "clause": "S4",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "on"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential"
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "agent:tuner",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "route",
+       "hook"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ],
+      "path": "mode",
+      "op": "eq",
+      "value": "on"
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "propose",
+      "control": "route",
+      "value": "b",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "shadowed",
+      "generation": 0
+     }
+    },
+    {
+     "observe": {
+      "control": "route",
+      "ok": true
+     },
+     "expect": {
+      "samples": 1
+     }
+    },
+    {
+     "observe": {
+      "control": "route",
+      "ok": false
+     },
+     "expect": {
+      "samples": 2
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "promote",
+      "control": "route",
+      "value": "b",
+      "nonce": 2,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "shadow",
+      "generation": 0
+     }
+    },
+    {
+     "observe": {
+      "control": "route",
+      "ok": true
+     },
+     "expect": {
+      "error": true
+     }
+    }
+   ],
+   "register": {
+    "refusals": [],
+    "agent_writes": "ok"
+   }
+  },
+  {
+   "name": "a program installs only from a reviewed, harnessed catalog entry inside its sandbox",
+   "clause": "S4",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "on"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential"
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "agent:tuner",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "route",
+       "hook"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ],
+      "path": "mode",
+      "op": "eq",
+      "value": "on"
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "set",
+      "control": "hook",
+      "value": "r1",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "tier",
+      "generation": 0
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "install",
+      "control": "hook",
+      "value": "r9",
+      "nonce": 2,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "catalog",
+      "generation": 0
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "install",
+      "control": "hook",
+      "value": "r2",
+      "nonce": 3,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "catalog",
+      "generation": 0
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "install",
+      "control": "hook",
+      "value": "r3",
+      "nonce": 4,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "harness",
+      "generation": 0
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "install",
+      "control": "hook",
+      "value": "r4",
+      "nonce": 5,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "sandbox",
+      "generation": 0
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "install",
+      "control": "hook",
+      "value": "r1",
+      "nonce": 6,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "committed",
+      "generation": 1,
+      "fields": {
+       "hook": "r1"
+      }
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "install",
+      "control": "hook",
+      "value": "off",
+      "nonce": 7,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "committed",
+      "generation": 2,
+      "fields": {
+       "hook": "off"
+      }
+     }
+    }
+   ],
+   "register": {
+    "refusals": [],
+    "agent_writes": "ok"
+   }
+  },
+  {
+   "name": "the kill switch stops every agent write and leaves operator writes and the process running",
+   "clause": "S5",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "on"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential"
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "agent:tuner",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "route",
+       "hook"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ],
+      "path": "mode",
+      "op": "eq",
+      "value": "on"
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "act": {
+      "actor": "operator:root",
+      "verb": "kill",
+      "control": "all",
+      "value": "",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "killed",
+      "generation": 0
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.95",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "kill",
+      "generation": 0
+     }
+    },
+    {
+     "act": {
+      "actor": "operator:root",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.95",
+      "nonce": 2,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "committed",
+      "generation": 1
+     }
+    },
+    {
+     "act": {
+      "actor": "operator:root",
+      "verb": "revive",
+      "control": "all",
+      "value": "",
+      "nonce": 3,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "revived",
+      "generation": 1
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.85",
+      "nonce": 2,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "committed",
+      "generation": 2
+     }
+    }
+   ],
+   "register": {
+    "refusals": [],
+    "agent_writes": "ok"
+   }
+  },
+  {
+   "name": "a per-agent kill leaves other agents writing",
+   "clause": "S5",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "on"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential"
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "agent:tuner",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "route",
+       "hook"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ],
+      "path": "mode",
+      "op": "eq",
+      "value": "on"
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "act": {
+      "actor": "operator:root",
+      "verb": "kill",
+      "control": "agent:tuner",
+      "value": "",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "killed",
+      "generation": 0
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.95",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "kill",
+      "generation": 0
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:scout",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.95",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "committed",
+      "generation": 1
+     }
+    }
+   ],
+   "register": {
+    "refusals": [],
+    "agent_writes": "ok"
+   }
+  },
+  {
+   "name": "the kill switch key in config stops agent writes",
+   "clause": "S5",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "on"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential"
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "agent:tuner",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "route",
+       "hook"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ],
+      "path": "mode",
+      "op": "eq",
+      "value": "on"
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "file": {
+      "live_control.enabled": "false"
+     },
+     "expect": {
+      "outcome": "committed",
+      "generation": 1
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.95",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "kill",
+      "generation": 1
+     }
+    },
+    {
+     "file": {
+      "live_control.enabled": "true"
+     },
+     "expect": {
+      "outcome": "committed",
+      "generation": 2
+     }
+    },
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.95",
+      "nonce": 2,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "committed",
+      "generation": 3
+     }
+    }
+   ],
+   "register": {
+    "refusals": [],
+    "agent_writes": "ok"
+   }
+  },
+  {
+   "name": "a revert signal undoes the agent change it guards and ignores others",
+   "clause": "S5",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "on"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential"
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "agent:tuner",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "route",
+       "hook"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ],
+      "path": "mode",
+      "op": "eq",
+      "value": "on"
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "tick": {},
+     "expect": null
+    },
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.95",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "committed",
+      "generation": 1
+     }
+    },
+    {
+     "signal": "error_rate",
+     "expect": null
+    },
+    {
+     "signal": "escape_rate",
+     "expect": {
+      "kind": "reverted",
+      "gate": "signal",
+      "generation": 2,
+      "page": true,
+      "fields": {
+       "gate": "0.90"
+      }
+     }
+    },
+    {
+     "signal": "escape_rate",
+     "expect": null
+    }
+   ],
+   "register": {
+    "refusals": [],
+    "agent_writes": "ok"
+   }
+  },
+  {
+   "name": "every write and refusal is a receipt, and a secret value never appears in one",
+   "clause": "S5",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "on"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential"
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "agent:tuner",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "route",
+       "hook"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ],
+      "path": "mode",
+      "op": "eq",
+      "value": "on"
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "act": {
+      "actor": "agent:tuner",
+      "verb": "set",
+      "control": "gate",
+      "value": "0.50",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "refused",
+      "gate": "ceiling",
+      "generation": 0
+     }
+    },
+    {
+     "act": {
+      "actor": "operator:root",
+      "verb": "set",
+      "control": "token",
+      "value": "ref:secret",
+      "nonce": 1,
+      "sign": "good"
+     },
+     "expect": {
+      "kind": "committed",
+      "generation": 1
+     }
+    }
+   ],
+   "receipts": [
+    {
+     "seq": 1,
+     "kind": "refused",
+     "gate": "ceiling",
+     "actor": "agent:tuner",
+     "control": "gate",
+     "value": "0.50"
+    },
+    {
+     "seq": 2,
+     "kind": "committed",
+     "actor": "operator:root",
+     "control": "token",
+     "value": "<redacted>"
+    }
+   ],
+   "register": {
+    "refusals": [],
+    "agent_writes": "ok"
+   }
+  },
+  {
+   "name": "the surface exports as the factory declaration, restart-only controls as gaps",
+   "clause": "export",
+   "schema": [
+    {
+     "prefix": "tick",
+     "class": "restart"
+    },
+    {
+     "prefix": "token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "initial": {
+    "gate": "0.90",
+    "route": "a",
+    "hook": "off",
+    "token": "ref:t1",
+    "tick": "30",
+    "mode": "on"
+   },
+   "surface": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "agent": true,
+      "shadow": true,
+      "shadow_samples": 2,
+      "revert_signal": "error_rate"
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential"
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval"
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "agent:tuner",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "route",
+       "hook"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ],
+      "path": "gate",
+      "op": "ge",
+      "value": "0.80"
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ],
+      "path": "mode",
+      "op": "eq",
+      "value": "on"
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "catalog": [
+    {
+     "id": "r1",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:none"
+     ]
+    },
+    {
+     "id": "r2",
+     "reviewed": false,
+     "harness": true,
+     "sandbox": []
+    },
+    {
+     "id": "r3",
+     "reviewed": true,
+     "harness": false,
+     "sandbox": []
+    },
+    {
+     "id": "r4",
+     "reviewed": true,
+     "harness": true,
+     "sandbox": [
+      "net:any"
+     ]
+    }
+   ],
+   "steps": [],
+   "declaration": {
+    "controls": [
+     {
+      "name": "gate",
+      "tier": "value",
+      "kind": "threshold",
+      "live": true,
+      "agent": true,
+      "ceiling": "0.80..0.99",
+      "revert_signal": "escape_rate"
+     },
+     {
+      "name": "route",
+      "tier": "rule",
+      "kind": "routing",
+      "live": true,
+      "agent": true,
+      "revert_signal": "error_rate",
+      "shadow": true
+     },
+     {
+      "name": "hook",
+      "tier": "program",
+      "kind": "handler",
+      "live": true,
+      "agent": true,
+      "harness": "factory-harness",
+      "catalog": "resolvers",
+      "sandbox": "net:none,fs:read"
+     },
+     {
+      "name": "token",
+      "tier": "value",
+      "kind": "credential",
+      "live": true,
+      "agent": false
+     },
+     {
+      "name": "tick",
+      "tier": "value",
+      "kind": "interval",
+      "live": false,
+      "agent": false
+     }
+    ],
+    "capabilities": [
+     {
+      "principal": "agent:tuner",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate",
+       "route",
+       "hook"
+      ]
+     },
+     {
+      "principal": "agent:scout",
+      "signed_by": "tameshi",
+      "controls": [
+       "gate"
+      ]
+     }
+    ],
+    "checks": [
+     {
+      "name": "gate-floor",
+      "on": [
+       "candidate",
+       "live"
+      ]
+     },
+     {
+      "name": "mode-on",
+      "on": [
+       "live"
+      ]
+     }
+    ],
+    "kill_switch": "live_control.enabled"
+   },
+   "gaps": [
+    "control/tick"
+   ],
+   "register": {
+    "refusals": [],
+    "agent_writes": "ok"
+   }
+  }
+ ]
+}
