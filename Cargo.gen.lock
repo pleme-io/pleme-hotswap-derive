@@ -1,18 +1,130 @@
 {
   "schema_version": 2,
-  "cargo_lock_sha256": "099bd02b8451b8e6444428b8bda14ec69981a99b8ed537d5762aa23bd2d11f6f",
+  "cargo_lock_sha256": "350a0db026d8a48738c77bbe51a29cac5bcbaee5940091c6a19e4565e0c00a5e",
   "manifest_sha256": {
     "Cargo.toml": "5cf82e1112c8bc20fd4f651734992f8c7d28758597aa0bf97925e3a4f2f5cfbc",
     "gen/Cargo.toml": "9d315ce4f94b6d34dd2a323393812f8a78bf8b7929e1cf965ec3ec9e5e584297",
     "pleme-hotswap-derive/Cargo.toml": "9085c2a6e6d85718b7495c6551e455fde791431f7a5290f3356f92ced7d4c841",
-    "pleme-hotswap/Cargo.toml": "623519c405a024009a78c558e5436f407c456930ec392b1a1c3c3d77c50502c7"
+    "pleme-hotswap/Cargo.toml": "4d08834e65152f792f3a371dde7b97bb2f7e861cc1210f4518ccc3ccb21f93d0"
   },
   "target_resolves": {
     "base": {
+      "block-buffer-0.10.4": {
+        "runtime_dependencies": [
+          {
+            "name": "generic_array",
+            "package_key": "generic-array-0.14.7",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": []
+      },
+      "cfg-if-1.0.5": {
+        "runtime_dependencies": [],
+        "build_dependencies": [],
+        "features": []
+      },
+      "crypto-common-0.1.7": {
+        "runtime_dependencies": [
+          {
+            "name": "generic_array",
+            "package_key": "generic-array-0.14.7",
+            "kind": "normal",
+            "features": [
+              "more_lengths"
+            ],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "typenum",
+            "package_key": "typenum-1.20.1",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": [
+          "std"
+        ]
+      },
+      "digest-0.10.7": {
+        "runtime_dependencies": [
+          {
+            "name": "block_buffer",
+            "package_key": "block-buffer-0.10.4",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "crypto_common",
+            "package_key": "crypto-common-0.1.7",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": [
+          "alloc",
+          "block-buffer",
+          "core-api",
+          "default",
+          "std"
+        ]
+      },
       "equivalent-1.0.2": {
         "runtime_dependencies": [],
         "build_dependencies": [],
         "features": []
+      },
+      "generic-array-0.14.7": {
+        "runtime_dependencies": [
+          {
+            "name": "typenum",
+            "package_key": "typenum-1.20.1",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [
+          {
+            "name": "version_check",
+            "package_key": "version_check-0.9.5",
+            "kind": "build",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "host"
+          }
+        ],
+        "features": [
+          "more_lengths"
+        ]
       },
       "glob-0.3.4": {
         "runtime_dependencies": [],
@@ -396,6 +508,45 @@
         "features": [
           "alloc",
           "serde",
+          "std"
+        ]
+      },
+      "sha2-0.10.9": {
+        "runtime_dependencies": [
+          {
+            "name": "cfg_if",
+            "package_key": "cfg-if-1.0.5",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "cpufeatures",
+            "package_key": "cpufeatures-0.2.17",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": "cfg(any(target_arch = \"aarch64\", target_arch = \"x86_64\", target_arch = \"x86\"))",
+            "tree": "target"
+          },
+          {
+            "name": "digest",
+            "package_key": "digest-0.10.7",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": [
+          "default",
           "std"
         ]
       },
@@ -1114,7 +1265,17 @@
         "build_dependencies": [],
         "features": []
       },
+      "typenum-1.20.1": {
+        "runtime_dependencies": [],
+        "build_dependencies": [],
+        "features": []
+      },
       "unicode-ident-1.0.24": {
+        "runtime_dependencies": [],
+        "build_dependencies": [],
+        "features": []
+      },
+      "version_check-0.9.5": {
         "runtime_dependencies": [],
         "build_dependencies": [],
         "features": []
@@ -1141,28 +1302,221 @@
     },
     "targets": {
       "aarch64-apple-darwin": {
-        "overrides": {}
+        "overrides": {
+          "cpufeatures-0.2.17": {
+            "runtime_dependencies": [
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "aarch64-linux-android",
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"aarch64\", target_os = \"linux\"))",
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"aarch64\", target_vendor = \"apple\"))",
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"loongarch64\", target_os = \"linux\"))",
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [],
+            "features": []
+          },
+          "libc-0.2.191": {
+            "runtime_dependencies": [],
+            "build_dependencies": [],
+            "features": []
+          }
+        }
       },
       "aarch64-unknown-linux-gnu": {
-        "overrides": {}
+        "overrides": {
+          "cpufeatures-0.2.17": {
+            "runtime_dependencies": [
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "aarch64-linux-android",
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"aarch64\", target_os = \"linux\"))",
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"aarch64\", target_vendor = \"apple\"))",
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"loongarch64\", target_os = \"linux\"))",
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [],
+            "features": []
+          },
+          "libc-0.2.191": {
+            "runtime_dependencies": [],
+            "build_dependencies": [],
+            "features": []
+          }
+        }
       },
       "aarch64-unknown-linux-musl": {
-        "overrides": {}
+        "overrides": {
+          "cpufeatures-0.2.17": {
+            "runtime_dependencies": [
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "aarch64-linux-android",
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"aarch64\", target_os = \"linux\"))",
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"aarch64\", target_vendor = \"apple\"))",
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"loongarch64\", target_os = \"linux\"))",
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [],
+            "features": []
+          },
+          "libc-0.2.191": {
+            "runtime_dependencies": [],
+            "build_dependencies": [],
+            "features": []
+          }
+        }
       },
       "x86_64-apple-darwin": {
-        "overrides": {}
+        "overrides": {
+          "cpufeatures-0.2.17": {
+            "runtime_dependencies": [],
+            "build_dependencies": [],
+            "features": []
+          }
+        }
       },
       "x86_64-unknown-linux-gnu": {
-        "overrides": {}
+        "overrides": {
+          "cpufeatures-0.2.17": {
+            "runtime_dependencies": [],
+            "build_dependencies": [],
+            "features": []
+          }
+        }
       },
       "x86_64-unknown-linux-musl": {
-        "overrides": {}
+        "overrides": {
+          "cpufeatures-0.2.17": {
+            "runtime_dependencies": [],
+            "build_dependencies": [],
+            "features": []
+          }
+        }
       }
     }
   },
   "per_crate": {
+    "block-buffer-0.10.4": {
+      "edition": "2018"
+    },
+    "cfg-if-1.0.5": {
+      "edition": "2018"
+    },
+    "cpufeatures-0.2.17": {
+      "edition": "2018"
+    },
+    "crypto-common-0.1.7": {
+      "edition": "2018"
+    },
+    "digest-0.10.7": {
+      "edition": "2018"
+    },
     "equivalent-1.0.2": {
       "edition": "2015"
+    },
+    "generic-array-0.14.7": {
+      "edition": "2015",
+      "build_script": "build.rs"
     },
     "glob-0.3.4": {
       "edition": "2021"
@@ -1175,6 +1529,10 @@
     },
     "itoa-1.0.18": {
       "edition": "2021"
+    },
+    "libc-0.2.191": {
+      "edition": "2021",
+      "build_script": "build.rs"
     },
     "memchr-2.8.3": {
       "edition": "2021"
@@ -1238,6 +1596,9 @@
     "serde_spanned-1.1.1": {
       "edition": "2024"
     },
+    "sha2-0.10.9": {
+      "edition": "2018"
+    },
     "syn-2.0.119": {
       "edition": "2021"
     },
@@ -1292,8 +1653,14 @@
     "trybuild-1.0.118": {
       "edition": "2024"
     },
+    "typenum-1.20.1": {
+      "edition": "2018"
+    },
     "unicode-ident-1.0.24": {
       "edition": "2021"
+    },
+    "version_check-0.9.5": {
+      "edition": "2015"
     },
     "winnow-0.7.15": {
       "edition": "2021"

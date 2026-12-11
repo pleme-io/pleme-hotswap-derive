@@ -7,6 +7,9 @@ use pleme_hotswap::live::{
     ReloadClass, Schema, State,
 };
 use serde_json::Value;
+use sha2::Digest;
+
+const VECTORS_SHA256: &str = "652a2217c809841f4937946e5c6a04067d3207669cc814dc5efcb90299ffb3f6";
 
 #[derive(Debug)]
 struct Probe {
@@ -247,6 +250,9 @@ fn run_case(case: &Value) {
         let e = &step["expect"];
         let tag = format!("{name} step {n}");
         assert_eq!(out.kind(), e["outcome"].as_str().unwrap(), "{tag}: {out:?}");
+        if matches!(e["outcome"].as_str(), Some("committed" | "dry_run")) {
+            assert!(out.plan().is_some(), "{tag}: plan");
+        }
         if let Some(g) = e.get("generation").and_then(Value::as_u64) {
             let got = match &out {
                 Outcome::Committed(p) | Outcome::DryRun(p) => p.generation,
@@ -335,6 +341,12 @@ fn run_case(case: &Value) {
 #[test]
 fn every_conformance_vector_holds() {
     let raw = include_str!("../conformance/live/vectors.json");
+    let digest = sha2::Sha256::digest(raw.as_bytes());
+    let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+    assert_eq!(
+        hex, VECTORS_SHA256,
+        "vectors.json changed: recopy it into bidama-settei and update both pins"
+    );
     let doc: Value = serde_json::from_str(raw).unwrap();
     let cases = doc["cases"].as_array().unwrap();
     assert!(cases.len() >= 18);
