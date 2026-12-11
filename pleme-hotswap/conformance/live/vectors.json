@@ -1,0 +1,825 @@
+{
+ "version": 1,
+ "probe": {
+  "state": "g=<generation the reducer last ran>;slice=<k=v of its reads, sorted, comma-joined>;deps=<dep@g, sorted by name, comma-joined, or ->;re=<refused:<stage> when it re-entered, else ->",
+  "fail_on": "any path equal to the value: return an error whose text starts with 'fail'",
+  "panic_on": "any path equal to the value: panic",
+  "slow_on": "any path equal to the value: wait four times the prepare budget",
+  "reenter_on": "any path equal to the value: submit the same candidate again and record the refusal stage",
+  "emit": "each entry yields intent(kind, value of path 'from') in order, on every run"
+ },
+ "cases": [
+  {
+   "name": "order is topological with ties by name",
+   "law": "L1",
+   "schema": [],
+   "options": {},
+   "reducers": [
+    {
+     "name": "d",
+     "after": [],
+     "reads": []
+    },
+    {
+     "name": "c",
+     "after": [
+      "b"
+     ],
+     "reads": []
+    },
+    {
+     "name": "b",
+     "after": [
+      "a"
+     ],
+     "reads": []
+    },
+    {
+     "name": "a",
+     "after": [],
+     "reads": []
+    }
+   ],
+   "initial": {
+    "x": "1"
+   },
+   "steps": [],
+   "order": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ]
+  },
+  {
+   "name": "a cycle is refused at registration",
+   "law": "L1",
+   "schema": [],
+   "options": {},
+   "reducers": [
+    {
+     "name": "a",
+     "after": [
+      "c"
+     ],
+     "reads": []
+    },
+    {
+     "name": "b",
+     "after": [
+      "a"
+     ],
+     "reads": []
+    },
+    {
+     "name": "c",
+     "after": [
+      "b"
+     ],
+     "reads": []
+    },
+    {
+     "name": "z",
+     "after": [],
+     "reads": []
+    }
+   ],
+   "initial": {
+    "x": "1"
+   },
+   "steps": [],
+   "register_error": {
+    "kind": "cycle",
+    "names": [
+     "a",
+     "b",
+     "c"
+    ]
+   }
+  },
+  {
+   "name": "an unknown dependency is refused at registration",
+   "law": "L1",
+   "schema": [],
+   "options": {},
+   "reducers": [
+    {
+     "name": "a",
+     "after": [
+      "ghost"
+     ],
+     "reads": []
+    }
+   ],
+   "initial": {
+    "x": "1"
+   },
+   "steps": [],
+   "register_error": {
+    "kind": "unknown",
+    "names": [
+     "a",
+     "ghost"
+    ]
+   }
+  },
+  {
+   "name": "a duplicate reducer is refused at registration",
+   "law": "L1",
+   "schema": [],
+   "options": {},
+   "reducers": [
+    {
+     "name": "a",
+     "after": [],
+     "reads": []
+    },
+    {
+     "name": "a",
+     "after": [],
+     "reads": []
+    }
+   ],
+   "initial": {
+    "x": "1"
+   },
+   "steps": [],
+   "register_error": {
+    "kind": "duplicate",
+    "names": [
+     "a"
+    ]
+   }
+  },
+  {
+   "name": "only reducers whose slice or dependency moved run",
+   "law": "L2",
+   "schema": [],
+   "options": {},
+   "reducers": [
+    {
+     "name": "a",
+     "after": [],
+     "reads": [
+      "x"
+     ]
+    },
+    {
+     "name": "b",
+     "after": [],
+     "reads": [
+      "y"
+     ]
+    },
+    {
+     "name": "c",
+     "after": [
+      "a"
+     ],
+     "reads": [
+      "z"
+     ]
+    }
+   ],
+   "initial": {
+    "x": "1",
+    "y": "1",
+    "z": "1"
+   },
+   "steps": [
+    {
+     "submit": {
+      "x": "1",
+      "y": "2",
+      "z": "1"
+     },
+     "expect": {
+      "outcome": "committed",
+      "generation": 1,
+      "ran": [
+       "b"
+      ],
+      "changed": [
+       "y"
+      ],
+      "states": {
+       "a": "g=0;slice=x=1;deps=-;re=-",
+       "b": "g=1;slice=y=2;deps=-;re=-",
+       "c": "g=0;slice=z=1;deps=a@0;re=-"
+      }
+     }
+    },
+    {
+     "submit": {
+      "x": "5",
+      "y": "2",
+      "z": "1"
+     },
+     "expect": {
+      "outcome": "committed",
+      "generation": 2,
+      "ran": [
+       "a",
+       "c"
+      ],
+      "states": {
+       "a": "g=2;slice=x=5;deps=-;re=-",
+       "c": "g=2;slice=z=1;deps=a@2;re=-"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "an error in one reducer refuses the whole generation",
+   "law": "L3",
+   "schema": [],
+   "options": {},
+   "reducers": [
+    {
+     "name": "a",
+     "after": [],
+     "reads": [
+      "x"
+     ]
+    },
+    {
+     "name": "b",
+     "after": [
+      "a"
+     ],
+     "reads": [],
+     "fail_on": {
+      "x": "bad"
+     }
+    }
+   ],
+   "initial": {
+    "x": "1"
+   },
+   "steps": [
+    {
+     "submit": {
+      "x": "bad"
+     },
+     "expect": {
+      "outcome": "refused",
+      "generation": 1,
+      "stage": "prepare",
+      "subscriber": "b",
+      "reason_prefix": "fail",
+      "live_generation": 0,
+      "states": {
+       "a": "g=0;slice=x=1;deps=-;re=-",
+       "b": "g=0;slice=x=1;deps=a@0;re=-"
+      }
+     }
+    },
+    {
+     "submit": {
+      "x": "2"
+     },
+     "expect": {
+      "outcome": "committed",
+      "generation": 1,
+      "ran": [
+       "a",
+       "b"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "a panic in prepare refuses and changes nothing",
+   "law": "L3",
+   "schema": [],
+   "options": {},
+   "reducers": [
+    {
+     "name": "a",
+     "after": [],
+     "reads": [],
+     "panic_on": {
+      "x": "boom"
+     }
+    }
+   ],
+   "initial": {
+    "x": "1"
+   },
+   "steps": [
+    {
+     "submit": {
+      "x": "boom"
+     },
+     "expect": {
+      "outcome": "refused",
+      "stage": "prepare",
+      "subscriber": "a",
+      "reason_prefix": "panicked",
+      "live_generation": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "a reducer over its budget refuses the generation",
+   "law": "L3",
+   "schema": [],
+   "options": {
+    "prepare_budget_ms": 20
+   },
+   "reducers": [
+    {
+     "name": "a",
+     "after": [],
+     "reads": [],
+     "slow_on": {
+      "x": "slow"
+     }
+    }
+   ],
+   "initial": {
+    "x": "1"
+   },
+   "steps": [
+    {
+     "submit": {
+      "x": "slow"
+     },
+     "expect": {
+      "outcome": "refused",
+      "stage": "prepare",
+      "subscriber": "a",
+      "reason_prefix": "timed out",
+      "live_generation": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "a reducer cannot submit config during a transaction",
+   "law": "L5",
+   "schema": [],
+   "options": {},
+   "reducers": [
+    {
+     "name": "a",
+     "after": [],
+     "reads": [],
+     "reenter_on": {
+      "x": "again"
+     }
+    }
+   ],
+   "initial": {
+    "x": "1"
+   },
+   "steps": [
+    {
+     "submit": {
+      "x": "again"
+     },
+     "expect": {
+      "outcome": "committed",
+      "generation": 1,
+      "states": {
+       "a": "g=1;slice=x=again;deps=-;re=refused:reentrant"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "reducer effects are data keyed by generation, reducer and ordinal",
+   "law": "L6",
+   "schema": [],
+   "options": {},
+   "reducers": [
+    {
+     "name": "a",
+     "after": [],
+     "reads": [
+      "x"
+     ],
+     "emit": [
+      {
+       "kind": "write",
+       "from": "x"
+      },
+      {
+       "kind": "note",
+       "from": "x"
+      }
+     ]
+    }
+   ],
+   "initial": {
+    "x": "1"
+   },
+   "steps": [
+    {
+     "submit": {
+      "x": "2"
+     },
+     "expect": {
+      "outcome": "committed",
+      "effects": [
+       "1/a/0:intent:write:2",
+       "1/a/1:intent:note:2"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "the plan costs the highest class among changed fields",
+   "law": "L7",
+   "schema": [
+    {
+     "prefix": "net.port",
+     "class": "rebind",
+     "component": "listener"
+    },
+    {
+     "prefix": "pool",
+     "class": "restart",
+     "component": "pool"
+    },
+    {
+     "prefix": "core.threads",
+     "class": "process"
+    }
+   ],
+   "options": {},
+   "reducers": [],
+   "initial": {
+    "net.port": "80",
+    "pool.size": "4",
+    "core.threads": "2",
+    "ui.theme": "dark"
+   },
+   "steps": [
+    {
+     "submit": {
+      "net.port": "80",
+      "pool.size": "4",
+      "core.threads": "2",
+      "ui.theme": "light"
+     },
+     "expect": {
+      "outcome": "committed",
+      "class": "hot",
+      "effects": []
+     }
+    },
+    {
+     "submit": {
+      "net.port": "81",
+      "pool.size": "4",
+      "core.threads": "2",
+      "ui.theme": "light"
+     },
+     "expect": {
+      "outcome": "committed",
+      "class": "rebind",
+      "effects": [
+       "2/machine/0:rebind:listener"
+      ]
+     }
+    },
+    {
+     "submit": {
+      "net.port": "82",
+      "pool.size": "8",
+      "core.threads": "4",
+      "ui.theme": "light"
+     },
+     "expect": {
+      "outcome": "committed",
+      "class": "process",
+      "effects": [
+       "3/machine/0:rebind:listener",
+       "3/machine/1:restart:pool",
+       "3/machine/2:process:core.threads"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "a dry run returns the plan and changes nothing",
+   "law": "L8",
+   "schema": [],
+   "options": {},
+   "reducers": [
+    {
+     "name": "a",
+     "after": [],
+     "reads": []
+    }
+   ],
+   "initial": {
+    "x": "1"
+   },
+   "steps": [
+    {
+     "submit": {
+      "x": "2"
+     },
+     "dry_run": true,
+     "expect": {
+      "outcome": "dry_run",
+      "generation": 1,
+      "ran": [
+       "a"
+      ],
+      "live_generation": 0,
+      "states": {
+       "a": "g=0;slice=x=1;deps=-;re=-"
+      }
+     }
+    },
+    {
+     "submit": {
+      "x": "2"
+     },
+     "expect": {
+      "outcome": "committed",
+      "generation": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "live off swaps the snapshot and runs no reducer",
+   "law": "L10",
+   "schema": [],
+   "options": {
+    "enabled": false
+   },
+   "reducers": [
+    {
+     "name": "a",
+     "after": [],
+     "reads": []
+    }
+   ],
+   "initial": {
+    "x": "1"
+   },
+   "steps": [
+    {
+     "submit": {
+      "x": "2"
+     },
+     "expect": {
+      "outcome": "committed",
+      "generation": 1,
+      "ran": [],
+      "effects": [],
+      "live_generation": 1,
+      "states": {}
+     }
+    }
+   ]
+  },
+  {
+   "name": "an identical config is no new generation",
+   "law": "L2",
+   "schema": [],
+   "options": {},
+   "reducers": [
+    {
+     "name": "a",
+     "after": [],
+     "reads": []
+    }
+   ],
+   "initial": {
+    "x": "1"
+   },
+   "steps": [
+    {
+     "submit": {
+      "x": "1"
+     },
+     "expect": {
+      "outcome": "unchanged",
+      "generation": 0,
+      "live_generation": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "a move inside the hysteresis band is no change",
+   "law": "flap",
+   "schema": [
+    {
+     "prefix": "gain",
+     "class": "hot",
+     "hysteresis": 0.5
+    }
+   ],
+   "options": {},
+   "reducers": [
+    {
+     "name": "a",
+     "after": [],
+     "reads": []
+    }
+   ],
+   "initial": {
+    "gain": "1.0"
+   },
+   "steps": [
+    {
+     "submit": {
+      "gain": "1.2"
+     },
+     "expect": {
+      "outcome": "unchanged",
+      "generation": 0
+     }
+    },
+    {
+     "submit": {
+      "gain": "2.0"
+     },
+     "expect": {
+      "outcome": "committed",
+      "generation": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "applies past the rate limit are refused",
+   "law": "flap",
+   "schema": [],
+   "options": {
+    "max_applies": [
+     1,
+     1000
+    ]
+   },
+   "reducers": [],
+   "initial": {
+    "x": "1"
+   },
+   "steps": [
+    {
+     "submit": {
+      "x": "2"
+     },
+     "at_ms": 0,
+     "expect": {
+      "outcome": "committed",
+      "generation": 1
+     }
+    },
+    {
+     "submit": {
+      "x": "3"
+     },
+     "at_ms": 10,
+     "expect": {
+      "outcome": "refused",
+      "stage": "rate",
+      "generation": 2,
+      "live_generation": 1
+     }
+    },
+    {
+     "submit": {
+      "x": "3"
+     },
+     "at_ms": 2000,
+     "expect": {
+      "outcome": "committed",
+      "generation": 2
+     }
+    }
+   ]
+  },
+  {
+   "name": "a secret field is redacted in the log",
+   "law": "secrets",
+   "schema": [
+    {
+     "prefix": "auth.token",
+     "class": "hot",
+     "secret": true
+    }
+   ],
+   "options": {},
+   "reducers": [],
+   "initial": {
+    "auth.token": "ref:a",
+    "x": "1"
+   },
+   "steps": [
+    {
+     "submit": {
+      "auth.token": "ref:b",
+      "x": "2"
+     },
+     "expect": {
+      "outcome": "committed",
+      "log_diff": [
+       [
+        "auth.token",
+        "<redacted>",
+        "<redacted>"
+       ],
+       [
+        "x",
+        "1",
+        "2"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "a validator refusal keeps the last good generation",
+   "law": "L3",
+   "schema": [],
+   "options": {
+    "validate_refuse": {
+     "x": "invalid"
+    }
+   },
+   "reducers": [
+    {
+     "name": "a",
+     "after": [],
+     "reads": []
+    }
+   ],
+   "initial": {
+    "x": "1"
+   },
+   "steps": [
+    {
+     "submit": {
+      "x": "invalid"
+     },
+     "expect": {
+      "outcome": "refused",
+      "stage": "validate",
+      "live_generation": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "a banded field holds its applied value so small moves cannot creep",
+   "law": "flap",
+   "schema": [
+    {
+     "prefix": "gain",
+     "class": "hot",
+     "hysteresis": 0.5
+    }
+   ],
+   "options": {},
+   "reducers": [],
+   "initial": {
+    "gain": "1.0",
+    "x": "1"
+   },
+   "steps": [
+    {
+     "submit": {
+      "gain": "1.4",
+      "x": "2"
+     },
+     "expect": {
+      "outcome": "committed",
+      "generation": 1,
+      "changed": [
+       "x"
+      ]
+     }
+    },
+    {
+     "submit": {
+      "gain": "1.8",
+      "x": "2"
+     },
+     "expect": {
+      "outcome": "committed",
+      "generation": 2,
+      "changed": [
+       "gain"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

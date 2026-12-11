@@ -6,6 +6,8 @@
 //! (and `calha`, which already depends on the shape) can be written against
 //! them ahead of the derive landing.
 
+pub mod live;
+
 /// A field's declared hot-swap stance. Exactly two arms, because
 /// config-sync is a binary safe/unsafe
 /// question, not breathe's direction-dependent 3-arm `DisruptionClass`.

@@ -1,11 +1,11 @@
 {
   "schema_version": 2,
-  "cargo_lock_sha256": "6590862587343322dd86f6ad9db1cb3058b0cfd1c6df643518f23d9e281935a0",
+  "cargo_lock_sha256": "099bd02b8451b8e6444428b8bda14ec69981a99b8ed537d5762aa23bd2d11f6f",
   "manifest_sha256": {
     "Cargo.toml": "5cf82e1112c8bc20fd4f651734992f8c7d28758597aa0bf97925e3a4f2f5cfbc",
     "gen/Cargo.toml": "9d315ce4f94b6d34dd2a323393812f8a78bf8b7929e1cf965ec3ec9e5e584297",
     "pleme-hotswap-derive/Cargo.toml": "9085c2a6e6d85718b7495c6551e455fde791431f7a5290f3356f92ced7d4c841",
-    "pleme-hotswap/Cargo.toml": "d6e6e4e29742c833cd87994f0f1d93111de08982d570ce2529269d3f06aea937"
+    "pleme-hotswap/Cargo.toml": "623519c405a024009a78c558e5436f407c456930ec392b1a1c3c3d77c50502c7"
   },
   "target_resolves": {
     "base": {
